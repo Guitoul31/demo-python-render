@@ -8,7 +8,7 @@ Variables d'environnement optionnelles pour l'appel API vers votre PHP :
 import os
 
 import requests
-from flask import Flask, render_template_string
+from flask import Flask, render_template_string, request
 
 app = Flask(__name__)
 
@@ -63,6 +63,7 @@ def demo_api():
     """Exemple : Python appelle votre API PHP (MySQL derriere), puis affiche le resultat."""
     base = os.environ.get("OVH_API_BASE_URL", "").rstrip("/")
     token = os.environ.get("OVH_API_TOKEN", "")
+    equipe = request.args.get("equipe", "").strip()
 
     if not base:
         contenu = (
@@ -73,14 +74,18 @@ def demo_api():
 
     url = f"{base}/exemple-pronostics.php"  # meme fichier que dans dev php/
     headers = {}
+    params = {}
+    if equipe:
+        params["equipe"] = equipe
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
     try:
-        r = requests.get(url, headers=headers, timeout=10)
+        r = requests.get(url, headers=headers, params=params, timeout=10)
         r.raise_for_status()
         body = r.text[:2000]  # limite d'affichage
-        contenu = f"<p>HTTP {r.status_code}</p><pre>{body}</pre>"
+        filtre = f"<p>Filtre equipe : <code>{equipe}</code></p>" if equipe else "<p>Aucun filtre equipe.</p>"
+        contenu = f"{filtre}<p>HTTP {r.status_code}</p><pre>{body}</pre>"
     except requests.RequestException as e:
         contenu = f"<p>Erreur lors de l’appel à l’API : <code>{e!s}</code></p>"
 
